@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Jogo da Velha</title>
+    <style>
+        body { font-family: Arial; text-align: center; background: #f0f0f0; }
+        #board { display: grid; grid-template-columns: repeat(3, 100px); gap: 5px; justify-content: center; margin-top: 20px; }
+        .cell { width: 100px; height: 100px; background: white; border: 2px solid #333; font-size: 2.5em; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .cell.taken { cursor: default; }
+        #message { margin-top: 20px; font-size: 1.2em; }
+        button { margin: 10px; padding: 10px 20px; font-size: 1em; }
+    </style>
+</head>
+<body>
+    <h1>Jogo da Velha</h1>
+    <div id="board"></div>
+    <div id="message"></div>
+    <button onclick="resetGame()">Reiniciar</button>
+
+    <script>
+        const boardEl = document.getElementById('board');
+        const msgEl = document.getElementById('message');
+        let board = Array(9).fill(null);
+        let human = 'X', ai = 'O';
+        let gameOver = false;
+
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            board.forEach((val, idx) => {
+                const cell = document.createElement('div');
+                cell.className = 'cell' + (val ? ' taken' : '');
+                cell.textContent = val || '';
+                cell.addEventListener('click', () => humanMove(idx));
+                boardEl.appendChild(cell);
+            });
+        }
+
+        function checkWinner(b) {
+            const lines = [
+                [0,1,2],[3,4,5],[6,7,8],
+                [0,3,6],[1,4,7],[2,5,8],
+                [0,4,8],[2,4,6]
+            ];
+            for (let [a,b_,c] of lines) {
+                if (b[a] && b[a] === b[b_] && b[a] === b[c]) return b[a];
+            }
+            if (b.every(v => v)) return 'draw';
+            return null;
+        }
+
+        function humanMove(idx) {
+            if (gameOver || board[idx]) return;
+            board[idx] = human;
+            renderBoard();
+            let result = checkWinner(board);
+            if (result) return endGame(result);
+            aiMove();
+        }
+
+        function aiMove() {
+            if (gameOver) return;
+            let bestScore = -Infinity, bestIdx;
+            for (let i = 0; i < 9; i++) {
+                if (!board[i]) {
+                    board[i] = ai;
+                    let score = minimax(board, 0, false);
+                    board[i] = null;
+                    if (score > bestScore) { bestScore = score; bestIdx = i; }
+                }
+            }
+            board[bestIdx] = ai;
+            renderBoard();
+            let result = checkWinner(board);
+            if (result) endGame(result);
+        }
+
+        function minimax(b, depth, isMaximizing) {
+            let winner = checkWinner(b);
+            if (winner === ai) return 10 - depth;
+            if (winner === human) return depth - 10;
+            if (winner === 'draw') return 0;
+            if (isMaximizing) {
+                let best = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (!b[i]) {
+                        b[i] = ai;
+                        best = Math.max(best, minimax(b, depth+1, false));
+                        b[i] = null;
+                    }
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (!b[i]) {
+                        b[i] = human;
+                        best = Math.min(best, minimax(b, depth+1, true));
+                        b[i] = null;
+                    }
+                }
+                return best;
+            }
+        }
+
+        function endGame(result) {
+            gameOver = true;
+            if (result === 'draw') msgEl.textContent = 'Empate!';
+            else msgEl.textContent = result === human ? 'Você venceu!' : 'A IA venceu!';
+        }
+
+        function resetGame() {
+            board = Array(9).fill(null);
+            gameOver = false;
+            msgEl.textContent = '';
+            renderBoard();
+        }
+
+        renderBoard();
+    </script>
+</body>
+</html>
